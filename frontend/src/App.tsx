@@ -1,9 +1,10 @@
 import { Footprints, LogOut } from "lucide-react";
-import { Component, Suspense, lazy, useCallback, useState, type ReactNode } from "react";
-import { Link, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Component, Suspense, lazy, useCallback, useEffect, useState, type ReactNode } from "react";
+import { Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 
 import { AuroraShell, GlassButton, GlassCard, GlassNav } from "./components/GlassPrimitives";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { trackPageView } from "./lib/analytics";
 import LandingAuthPage from "./pages/LandingAuthPage";
 import OnboardingPage from "./pages/OnboardingPage";
 import PaceStudioPage from "./pages/PaceStudioPage";
@@ -222,10 +223,19 @@ export function AppRoutes() {
   );
 }
 
+function AnalyticsPageTracker() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    trackPageView(pathname);
+  }, [pathname]);
+  return null;
+}
+
 /** Expects to be rendered inside a router (BrowserRouter in main.tsx, MemoryRouter in tests). */
 export default function App() {
   return (
     <AuthProvider>
+      <AnalyticsPageTracker />
       <AuroraShell>
         <AppRoutes />
       </AuroraShell>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { apiClient } from "../api/client";
 import { friendlyMessage } from "../api/errors";
 import type { DailyHealthMetric } from "../api/types";
+import { trackEvent } from "../lib/analytics";
 import {
   checkHealthConnectAvailability,
   getGrantedHealthTypes,
@@ -216,6 +217,10 @@ export function StepsSyncCard({ onSynced }: { onSynced?: () => void } = {}) {
         setRecentAvgSpeed(synced.recent_avg_speed_kmh);
         setLastSyncedAt(synced.last_synced_at);
         setSyncState({ status: "synced", days: synced.synced_days, workoutsImported: synced.workouts_imported });
+        trackEvent("health_connect_sync", {
+          synced_days: synced.synced_days,
+          workouts_imported: synced.workouts_imported,
+        });
         if (synced.workouts_imported > 0) {
           onSynced?.();
         }

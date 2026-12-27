@@ -16,6 +16,7 @@ import { StepsSyncCard } from "../components/StepsSyncCard";
 import { WeeklyHabitRing } from "../components/WeeklyHabitRing";
 import { useSignedInUserId } from "../context/AuthContext";
 import { estimateCadenceSpm } from "../lib/movementMath";
+import { setAnalyticsAgeBracket } from "../lib/analytics";
 import { formatClockLabel, formatLocalDate, formatLongDate, greetingFor, toGuidedSession, windowToMove, type PlannedMove } from "../lib/dayPlan";
 import { useQuickLog } from "../lib/useQuickLog";
 
@@ -72,7 +73,10 @@ export default function TodayPage() {
     apiClient
       .getGuidanceToday(formatLocalClock())
       .then((guidance) => {
-        if (requestId === requestRef.current) setLoad({ status: "ready", guidance });
+        if (requestId === requestRef.current) {
+          setAnalyticsAgeBracket(guidance.profile_summary.age);
+          setLoad({ status: "ready", guidance });
+        }
       })
       .catch((error: unknown) => {
         if (requestId !== requestRef.current) return;

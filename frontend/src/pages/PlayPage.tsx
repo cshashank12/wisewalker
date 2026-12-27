@@ -7,6 +7,7 @@ import { BuddyPortrait, GamePreview } from "../components/PlayArt";
 import { GlassButton, GlassCard } from "../components/GlassPrimitives";
 import { PlayStageModal } from "../components/PlayStageModal";
 import { formatMinutes } from "../lib/playFormat";
+import { trackEvent } from "../lib/analytics";
 import { CARTOON_BUDDIES, FACE_GAMES, PLAY_GAMES, getPlayGame, isFaceGame, type ArcadeGame } from "../play/catalog";
 import { KIDS_GAME_IDS, readKidsScores, type KidsScoreBoard } from "../play/storage/kidsScores";
 import { requestStageFullscreen } from "../play/useFullscreenStage";
@@ -97,6 +98,7 @@ export default function PlayPage({ canSaveToLog = true }: PlayPageProps = {}) {
 
   function launch(game: ArcadeGame, launcher: HTMLButtonElement) {
     if (!isFaceGame(game)) requestStageFullscreen();
+    trackEvent("play_game_start", { game_id: game.id, audience: mode, game_kind: isFaceGame(game) ? "face" : "movement" });
     const next = launches + 1;
     setLaunches(next);
     setActive({ game, launcher, audience: mode, durationSec, buddy, familyCoPlay: kids && canSaveToLog && familyCoPlay, launch: next });

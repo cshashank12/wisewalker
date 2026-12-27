@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { apiClient, type ApiClient } from "../api/client";
 import type { AuthUser } from "../api/types";
 import { clearActiveTimerOnSignOut } from "../components/GuidedTimerModal";
+import { trackEvent } from "../lib/analytics";
 
 export interface AuthContextValue {
   user: AuthUser | null;
@@ -57,6 +58,7 @@ export function AuthProvider({ children, client = apiClient }: AuthProviderProps
     async (email: string, password: string) => {
       const { user: signedIn } = await client.login(email, password);
       setUser(signedIn);
+      trackEvent("login", { method: "email" });
       return signedIn;
     },
     [client],
@@ -66,6 +68,7 @@ export function AuthProvider({ children, client = apiClient }: AuthProviderProps
     async (email: string, password: string) => {
       const { user: created } = await client.register(email, password);
       setUser(created);
+      trackEvent("sign_up", { method: "email" });
       return created;
     },
     [client],

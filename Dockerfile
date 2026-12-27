@@ -8,6 +8,8 @@ COPY frontend/vendor ./vendor
 RUN npm ci
 
 COPY frontend/ ./
+ARG VITE_GA_MEASUREMENT_ID=""
+ENV VITE_GA_MEASUREMENT_ID=${VITE_GA_MEASUREMENT_ID}
 RUN npm run build
 
 # Stage 2: run FastAPI (API + built SPA) with PostgreSQL driver
