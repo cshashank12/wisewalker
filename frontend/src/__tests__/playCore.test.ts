@@ -290,6 +290,14 @@ describe("evaluateFraming", () => {
     expect(evaluateFraming(standingPose({ leftAnkle: null, rightAnkle: null }), ["feet"]).hint).toMatch(/feet/i);
     expect(evaluateFraming(standingPose(), ["hands", "feet"]).hint).toMatch(/ready|go/i);
   });
+
+  it("allows seated upper-body games to auto-ready from shoulders when hips are below the phone frame", () => {
+    const upperBodyOnly = standingPose({ leftHip: null, rightHip: null, leftKnee: null, rightKnee: null, hipCenter: null });
+    expect(evaluateFraming(upperBodyOnly, ["torso"]).ready).toBe(false);
+    expect(evaluateFraming(upperBodyOnly, ["torso"], { seatedFriendly: true }).ready).toBe(true);
+    // Games that still require hips/knees/feet keep enforcing full body framing.
+    expect(evaluateFraming(upperBodyOnly, ["hips", "knees"], { seatedFriendly: true }).ready).toBe(false);
+  });
 });
 
 describe("CalibrationSampler", () => {

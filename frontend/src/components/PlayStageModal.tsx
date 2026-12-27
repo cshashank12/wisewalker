@@ -579,9 +579,15 @@ function StageDialog({ game, durationSec, buddy, familyCoPlay, canSaveToLog = tr
     if (current === "framing") {
       // The standing baseline is only measured here, while the player is framed and still.
       samplerRef.current.addSample(pose);
-      const status = evaluateFraming(pose, game.requiredZones);
+      const upperBodyOnly =
+        game.seatedFriendly &&
+        !game.requiredZones.includes("hips") &&
+        !game.requiredZones.includes("knees") &&
+        !game.requiredZones.includes("feet");
+      const status = evaluateFraming(pose, game.requiredZones, { seatedFriendly: game.seatedFriendly });
       setFraming((before) => (sameFraming(before, status) ? before : status));
-      readyHoldRef.current = status.ready && samplerRef.current.isReady() ? readyHoldRef.current + dt : 0;
+      const calibrationReady = samplerRef.current.isReady() || upperBodyOnly;
+      readyHoldRef.current = status.ready && calibrationReady ? readyHoldRef.current + dt : 0;
       if (readyHoldRef.current >= READY_HOLD_SEC) {
         lockCalibration();
         beginCountdown();
@@ -767,11 +773,20 @@ function StageDialog({ game, durationSec, buddy, familyCoPlay, canSaveToLog = tr
   const fallbackShortcut = mural ? "Switch to Brush Practice" : KEYBOARD_SHORTCUT_GAMES.has(game.id) ? "Switch to Keyboard Controls" : null;
   const stageStyle = { "--play-ratio": (aspect.w / aspect.h).toFixed(4) } as CSSProperties;
 
+  const hasStageCard =
+    phase === "starting" ||
+    phase === "camera_error" ||
+    phase === "framing" ||
+    (phase === "countdown" && !paused) ||
+    (phase === "playing" && (paused || safetyAutoPaused)) ||
+    confirmLeave;
+
   return (
     <div
       className={cx(
         "play-overlay",
         ACTIVE_PHASES.has(phase) && "play-overlay--fullscreen",
+        hasStageCard && "play-overlay--has-card",
         ACTIVE_PHASES.has(phase) && !camera && "play-overlay--practice",
         ACTIVE_PHASES.has(phase) && !camera && Boolean(practiceGuide) && "play-overlay--guided",
       )}
@@ -921,7 +936,12 @@ function StageDialog({ game, durationSec, buddy, familyCoPlay, canSaveToLog = tr
               ) : null}
 
               {phase === "framing" ? (
-                <FramingCard game={game} framing={framing ?? evaluateFraming(null, game.requiredZones)} onStartNow={startNow} onKeyboard={startPractice} />
+                <FramingCard
+                  game={game}
+                  framing={framing ?? evaluateFraming(null, game.requiredZones, { seatedFriendly: game.seatedFriendly })}
+                  onStartNow={startNow}
+                  onKeyboard={startPractice}
+                />
               ) : null}
 
               {phase === "countdown" && !paused ? (
@@ -1102,9 +1122,9 @@ function FramingCard({
       <BodyGuide />
       <h3 className="play-card-title">Let's get you in the picture</h3>
       <p className="play-framing-hint" aria-live="polite">
-        {framing.hint}
+        {framing.ready ? "All set — starting automatically in a moment!" : framing.hint}
       </p>
-      <p className="text-muted">Clear a small space around you before moving</p>
+      <p className="text-muted play-framing-space">Clear a small space around you before moving</p>
       <ul className="play-ready-pills" aria-label="What we can see">
         {READINESS.filter(({ key }) => framing.needs[key]).map(({ key, label }) => (
           <li key={key} data-ready={framing[key] ? "true" : "false"}>

@@ -4662,6 +4662,11 @@ textarea {
   pointer-events: none;
   z-index: 4;
 }
+.face-cta-bar {
+  display: grid;
+  gap: 0.5rem;
+}
+
 .face-dialog button:focus-visible { outline: 3px solid #135d91; outline-offset: 3px; }
 
 @keyframes face-rise { from { opacity: .2; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
@@ -4679,6 +4684,19 @@ textarea {
   .face-figure figcaption { padding: .4rem .8rem; }
   .face-header { margin-bottom: .65rem; }
   .face-panel { gap: .55rem; }
+  .face-cta-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    padding: 0.55rem 0 0.2rem;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.96) 24%);
+  }
+  .face-cta-bar--inline {
+    position: static;
+    background: none;
+    padding: 0;
+  }
   .face-preview { width: 5rem; }
   .face-preview.face-preview--corner { width: 4.8rem; top: 4.4rem; right: 0.65rem; }
   .face-step-card, .face-slot { font-size: 0.86rem; padding: 0.45rem 0.75rem; }
@@ -5261,16 +5279,42 @@ textarea {
 
 @media (max-width: 40rem) {
   .play-dialog {
-    padding: 0.4rem;
+    padding: 0.35rem;
+    gap: 0.3rem;
+  }
+
+  .play-overlay--fullscreen .play-dialog {
+    padding: 0.3rem 0.45rem 0.4rem;
+    gap: 0.25rem;
+  }
+
+  .play-head {
+    gap: 0.25rem 0.5rem;
+    padding: 0.1rem 0.2rem;
   }
 
   .play-body {
     align-content: start;
+    gap: 0.35rem;
   }
 
-  /* On a phone the stage is short, so prompts sit under it instead of covering it. */
+  /* On a phone, size the camera/game area from viewport height (dvh) so the Start button always fits above the fold without scrolling. */
   .play-arena {
     width: 100%;
+  }
+
+  .play-overlay--fullscreen .play-arena {
+    width: min(100%, calc(64dvh * var(--play-ratio)));
+    margin-inline: auto;
+  }
+
+  .play-overlay--fullscreen.play-overlay--has-card .play-arena {
+    width: min(100%, calc(42dvh * var(--play-ratio)));
+    margin-inline: auto;
+  }
+
+  .play-overlay--fullscreen.play-overlay--practice .play-arena {
+    width: min(100%, calc(56dvh * var(--play-ratio)));
   }
 
   .play-card {
@@ -5278,15 +5322,32 @@ textarea {
     inset: auto;
     width: 100%;
     max-height: none;
-    margin: 0.5rem 0 0;
-    gap: 0.35rem;
-    padding: 0.8rem 0.9rem;
+    margin: 0.35rem 0 0;
+    gap: 0.3rem;
+    padding: 0.55rem 0.7rem;
+  }
+
+  .play-card--framing .play-card-title {
+    font-size: 0.98rem;
+  }
+
+  .play-framing-space {
+    font-size: 0.78rem;
+    margin: 0;
+  }
+
+  .play-card-actions {
+    position: sticky;
+    bottom: 0;
+    width: 100%;
+    padding-top: 0.2rem;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.94) 30%);
   }
 
   .play-card .glass-btn {
-    min-height: 2.4rem;
-    padding: 0.4rem 0.9rem;
-    font-size: 0.95rem;
+    min-height: 2.35rem;
+    padding: 0.35rem 0.85rem;
+    font-size: 0.92rem;
   }
 
   .play-body-guide {

@@ -26,7 +26,16 @@ const MIN_TORSO_SPAN = 0.05;
  * - `feet`: both feet in view.
  * The flags describe what is visible; `needs` says which of them the game cares about, and `ready` combines the two.
  */
-export function evaluateFraming(pose: BodyPose | null, required: readonly BodyZoneRequirement[]): FramingStatus {
+export interface EvaluateFramingOptions {
+  /** Seated upper-body games (e.g. Head-Boop Balloons) only need shoulders in view when hips/knees/feet aren't required. */
+  seatedFriendly?: boolean;
+}
+
+export function evaluateFraming(
+  pose: BodyPose | null,
+  required: readonly BodyZoneRequirement[],
+  options: EvaluateFramingOptions = {},
+): FramingStatus {
   const needs = {
     hands: required.includes("hands"),
     body: required.some((zone) => zone === "torso" || zone === "hips" || zone === "knees"),
@@ -36,8 +45,16 @@ export function evaluateFraming(pose: BodyPose | null, required: readonly BodyZo
     return { hands: false, body: false, feet: false, needs, ready: false, hint: "Clear a little space and step back until we can see you" };
   }
 
+  const upperBodyOnly =
+    Boolean(options.seatedFriendly) &&
+    !required.includes("hips") &&
+    !required.includes("knees") &&
+    !required.includes("feet");
+
   const hands = inView(pose.leftHand) && inView(pose.rightHand);
-  const torso = inView(pose.shoulderCenter) && inView(pose.hipCenter);
+  const torso = upperBodyOnly
+    ? inView(pose.shoulderCenter)
+    : inView(pose.shoulderCenter) && inView(pose.hipCenter);
   const knees = !required.includes("knees") || (inView(pose.leftKnee) && inView(pose.rightKnee));
   const body = torso && knees;
   const feet = inView(pose.leftFoot) && inView(pose.rightFoot);
@@ -48,8 +65,11 @@ export function evaluateFraming(pose: BodyPose | null, required: readonly BodyZo
     feet: needs.feet && !feet,
   };
   let hint = "Looking good. Get ready to play!";
-  if (missing.body) hint = "Step back a little so we can see your whole body";
-  else if (missing.hands) hint = "Bring your hands into view";
+  if (missing.body) {
+    hint = upperBodyOnly
+      ? "Center your head and shoulders in the frame"
+      : "Step back a little so we can see your whole body";
+  } else if (missing.hands) hint = "Bring your hands into view";
   else if (missing.feet) hint = "Step back a little so your feet fit in view";
 
   return { hands, body, feet, needs, ready: !missing.body && !missing.hands && !missing.feet, hint };

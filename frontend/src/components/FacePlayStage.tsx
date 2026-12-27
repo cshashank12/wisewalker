@@ -480,10 +480,12 @@ export function FacePlayStage({ faceGame, audience, buddy, launcher, onClose, on
               <GlassButton onClick={reset}>Play again</GlassButton>
               <GlassButton variant="secondary" onClick={closeAll}>Back to games</GlassButton>
             </>}
-            {(mode === "setup" || mode === "error") && <GlassButton onClick={useCamera}><Camera size={18} aria-hidden="true" />
-              {mode === "error" ? "Retry camera" : "Use camera"}</GlassButton>}
-            {mode !== "results" && <GlassButton variant="secondary" onClick={practice}>
-              <Keyboard size={18} aria-hidden="true" /> {PRACTICE}</GlassButton>}
+            <div className={mode !== "results" ? "face-cta-bar" : "face-cta-bar face-cta-bar--inline"}>
+              {(mode === "setup" || mode === "error") && <GlassButton onClick={useCamera}><Camera size={18} aria-hidden="true" />
+                {mode === "error" ? "Retry camera" : "Use camera"}</GlassButton>}
+              {mode !== "results" && <GlassButton variant="secondary" onClick={practice}>
+                <Keyboard size={18} aria-hidden="true" /> {PRACTICE}</GlassButton>}
+            </div>
           </div>
         </div>
       )}
