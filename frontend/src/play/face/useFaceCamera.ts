@@ -53,7 +53,7 @@ export function useFaceCamera(video: RefObject<HTMLVideoElement | null>) {
     let problem = "Camera unavailable. Check your camera connection and browser permission.";
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false,
+        video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 30, max: 30 } }, audio: false,
       });
       if (active.current !== attempt) { stopMediaStream(stream); return; }
       attempt.stream = stream;

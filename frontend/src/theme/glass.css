@@ -4740,9 +4740,7 @@ textarea {
   z-index: 100;
   display: grid;
   overflow: hidden;
-  background: rgba(11, 31, 28, 0.5);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: rgba(11, 31, 28, 0.62);
   animation: timer-overlay-in 0.25s var(--ease-soft);
 }
 
@@ -5062,9 +5060,7 @@ textarea {
   overflow-y: auto;
   border: var(--glass-edge);
   border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, 0.9);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  background: rgba(255, 255, 255, 0.94);
   box-shadow: var(--glass-shadow-lift);
   text-align: center;
 }

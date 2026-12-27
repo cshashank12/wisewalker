@@ -56,6 +56,14 @@ export interface LoadMediaPipeOptions {
   importModule?: (url: string) => Promise<unknown>;
 }
 
+/** Only throttle when a real inference call is slow enough to stall animations/input (e.g. mobile CPUs). */
+const SLOW_INFERENCE_MS = 22;
+const MAX_COOLDOWN_MS = 120;
+
+function nowPerfMs(): number {
+  return typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
+}
+
 /** Wraps a loaded pose landmarker and turns its output into the shared mirrored `BodyPose`. */
 export class MediaPipeTracker implements PoseTracker {
   readonly source = "mediapipe" as const;
@@ -67,6 +75,8 @@ export class MediaPipeTracker implements PoseTracker {
   private lastPresentedCount = 0;
   private lastVideoTime = Number.NEGATIVE_INFINITY;
   private lastTimestampMs = -1;
+  private lastInferenceAtMs = -Infinity;
+  private cooldownMs = 0;
 
   constructor(landmarker: PoseLandmarkerLike) {
     this.landmarker = landmarker;
@@ -93,7 +103,9 @@ export class MediaPipeTracker implements PoseTracker {
           this.frameRequest = null;
           const age = now - presentationTime;
           if (video.readyState >= HAVE_CURRENT_DATA && age >= 0 && age <= MAX_POSE_AGE_MS) {
-            this.infer(video, presentationTime, true);
+            if (this.cooldownMs === 0 || presentationTime - this.lastInferenceAtMs >= this.cooldownMs) {
+              this.infer(video, presentationTime, true);
+            }
           } else this.clearPose();
         });
       }
@@ -101,12 +113,16 @@ export class MediaPipeTracker implements PoseTracker {
       const { totalVideoFrames, droppedVideoFrames } = video.getVideoPlaybackQuality();
       const presented = totalVideoFrames - droppedVideoFrames;
       if (!Number.isFinite(presented) || presented <= 0 || !Number.isFinite(nowMs)) this.clearPose();
-      else if (presented !== this.lastPresentedCount) this.infer(video, nowMs, true);
+      else if (presented !== this.lastPresentedCount && (this.cooldownMs === 0 || nowMs - this.lastInferenceAtMs >= this.cooldownMs)) {
+        this.infer(video, nowMs, true);
+      }
       this.lastPresentedCount = presented;
     } else if (video.currentTime !== this.lastVideoTime) {
       // Old browsers can still drive the avatar and other games, but their live clock cannot corroborate a knee lift.
       this.lastVideoTime = video.currentTime;
-      this.infer(video, nowMs, false);
+      if (this.cooldownMs === 0 || nowMs - this.lastInferenceAtMs >= this.cooldownMs) {
+        this.infer(video, nowMs, false);
+      }
     }
     if (this.latest && nowMs - this.latest.timestampMs > MAX_POSE_AGE_MS) this.clearPose();
     return this.latest;
@@ -145,11 +161,16 @@ export class MediaPipeTracker implements PoseTracker {
 
   private infer(video: HTMLVideoElement, timestampMs: number, delivered: boolean): void {
     if (!this.landmarker) return;
+    this.lastInferenceAtMs = timestampMs;
+    const t0 = nowPerfMs();
     try {
       const result = this.landmarker.detectForVideo(video, this.nextTimestampMs(timestampMs));
       this.latest = this.toPose(result.landmarks[0], timestampMs, delivered);
+      const spentMs = nowPerfMs() - t0;
+      this.cooldownMs = spentMs > SLOW_INFERENCE_MS ? Math.min(MAX_COOLDOWN_MS, spentMs * 1.6) : 0;
     } catch {
-      // One bad frame should not end the session: try again on the next frame.
+      // One bad frame should not end the session: try again immediately on the next frame.
+      this.cooldownMs = 0;
       this.clearPose();
     }
   }

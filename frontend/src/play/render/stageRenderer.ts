@@ -96,6 +96,8 @@ function drawSafetyRails(stage: Stage, warning: Exclude<SafetyStatus, "safe">): 
 // Camera feed
 // ---------------------------------------------------------------------------------------------------------------------
 
+let cachedVignette: { ctx: Ctx; w: number; h: number; grad: CanvasGradient } | null = null;
+
 /** Paints the mirrored, cover-scaled camera plus a soft vignette. Returns `false` when there is nothing to show yet. */
 function drawCameraFeed(stage: Stage, video: HTMLVideoElement | null): boolean {
   const { ctx, w, h } = stage;
@@ -118,10 +120,13 @@ function drawCameraFeed(stage: Stage, video: HTMLVideoElement | null): boolean {
   }
   if (!drawn) return false;
 
-  const vignette = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.hypot(w, h) / 2);
-  vignette.addColorStop(0, "rgba(15,23,42,0)");
-  vignette.addColorStop(1, "rgba(15,23,42,0.34)");
-  ctx.fillStyle = vignette;
+  if (!cachedVignette || cachedVignette.ctx !== ctx || cachedVignette.w !== w || cachedVignette.h !== h) {
+    const grad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.hypot(w, h) / 2);
+    grad.addColorStop(0, "rgba(15,23,42,0)");
+    grad.addColorStop(1, "rgba(15,23,42,0.34)");
+    cachedVignette = { ctx, w, h, grad };
+  }
+  ctx.fillStyle = cachedVignette.grad;
   ctx.fillRect(0, 0, w, h);
   return true;
 }

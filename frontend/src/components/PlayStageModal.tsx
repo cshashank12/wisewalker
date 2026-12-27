@@ -78,10 +78,11 @@ const END_EPSILON_SEC = 1e-6;
 const DEFAULT_ASPECT = { w: 4, h: 3 } as const;
 const MIN_ASPECT_RATIO = 0.4;
 const MAX_ASPECT_RATIO = 3;
-const MAX_DEVICE_PIXEL_RATIO = 2;
+const MAX_DEVICE_PIXEL_RATIO = 1.5;
+const MAX_MOBILE_PIXEL_RATIO = 1.25;
 const FOCUSABLE = 'button:not(:disabled), [href], input:not(:disabled), [tabindex]:not([tabindex="-1"])';
 const CAMERA_CONSTRAINTS: MediaStreamConstraints = {
-  video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+  video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 30, max: 30 } },
   audio: false,
 };
 
@@ -242,6 +243,7 @@ function StageDialog({ game, durationSec, buddy, familyCoPlay, canSaveToLog = tr
   const unmountedRef = useRef(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const ctxRef = useRef<{ canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const trackerRef = useRef<PoseTracker | null>(null);
@@ -511,11 +513,19 @@ function StageDialog({ game, durationSec, buddy, familyCoPlay, canSaveToLog = tr
 
   function draw(ts: number, pose: BodyPose | null) {
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d") ?? null;
-    if (!canvas || !ctx) return;
+    if (!canvas) return;
+    if (ctxRef.current?.canvas !== canvas) {
+      const created = canvas.getContext("2d", { alpha: false });
+      if (!created) return;
+      ctxRef.current = { canvas, ctx: created };
+    }
+    const ctx = ctxRef.current.ctx;
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
-    const ratio = Math.min(window.devicePixelRatio || 1, MAX_DEVICE_PIXEL_RATIO);
+    const isCoarse =
+      typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+    const cap = isCoarse ? MAX_MOBILE_PIXEL_RATIO : MAX_DEVICE_PIXEL_RATIO;
+    const ratio = Math.min(window.devicePixelRatio || 1, cap);
     const pixelWidth = Math.max(1, Math.round(width * ratio));
     const pixelHeight = Math.max(1, Math.round(height * ratio));
     if (canvas.width !== pixelWidth) canvas.width = pixelWidth;

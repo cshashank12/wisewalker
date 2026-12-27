@@ -47,12 +47,17 @@ function toSample(categories: readonly Category[] | undefined, timestampMs: numb
   return Object.values(strengths).every(Number.isFinite) ? { timestampMs, strengths } : null;
 }
 
+const SLOW_FACE_MS = 25;
+const MAX_FACE_COOLDOWN_MS = 140;
+
 function track(model: FaceLandmarker): FaceTracker {
   let landmarker: FaceLandmarker | null = model;
   let source: HTMLVideoElement | null = null;
   let frameRequest: number | null = null;
   let lastPresentedCount = 0;
   let lastInferenceMs = -Infinity;
+  let lastRunAtMs = -Infinity;
+  let cooldownMs = 0;
   let latest: FaceSample | null = null;
 
   function cancelFrame() {
@@ -65,11 +70,17 @@ function track(model: FaceLandmarker): FaceTracker {
       latest = null;
       return;
     }
+    if (cooldownMs > 0 && timestampMs - lastRunAtMs < cooldownMs) return;
+    lastRunAtMs = timestampMs;
     lastInferenceMs = Math.max(Math.floor(timestampMs), lastInferenceMs + 1);
+    const t0 = typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
     try {
       const result = landmarker.detectForVideo(video, lastInferenceMs);
       latest = toSample(result.faceBlendshapes[0]?.categories, timestampMs);
+      const spent = (typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now()) - t0;
+      cooldownMs = spent > SLOW_FACE_MS ? Math.min(MAX_FACE_COOLDOWN_MS, spent * 1.6) : 0;
     } catch {
+      cooldownMs = 0;
       latest = null;
     }
   }
