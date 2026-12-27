@@ -34,6 +34,7 @@ from app.storage.dialect import (
     to_db_datetime,
 )
 from app.storage.models import (
+    DailyHealthMetricsRecord,
     DailyStepsRecord,
     ExerciseLogRecord,
     UserProfileRecord,
@@ -161,6 +162,13 @@ def _daily_steps_from_row(row: Any) -> DailyStepsRecord:
     data["recorded_date"] = from_db_date(data["recorded_date"])
     data["synced_at"] = from_db_datetime(data["synced_at"])
     return DailyStepsRecord(**data)
+
+
+def _daily_health_metrics_from_row(row: Any) -> DailyHealthMetricsRecord:
+    data = dict(row)
+    data["recorded_date"] = from_db_date(data["recorded_date"])
+    data["synced_at"] = from_db_datetime(data["synced_at"])
+    return DailyHealthMetricsRecord(**data)
 
 
 class UserRepository:
@@ -440,3 +448,87 @@ class DailyStepsRepository:
             (user_id, to_db_date(self._conn, recorded_date)),
         )
         return _daily_steps_from_row(rows[0]) if rows else None
+
+
+class DailyHealthMetricsRepository:
+    def __init__(self, conn: Any) -> None:
+        self._conn = conn
+
+    def upsert_many(
+        self,
+        user_id: str,
+        entries: list[dict[str, Any]],
+    ) -> list[DailyHealthMetricsRecord]:
+        """Upsert daily Health Connect metrics atomically and mirror ``steps`` to ``daily_steps``."""
+        if not entries:
+            return []
+        synced_at = _now_db(self._conn)
+        dates: list[date] = []
+        with _transaction(self._conn):
+            for entry in entries:
+                recorded_date: date = entry["recorded_date"]
+                day = to_db_date(self._conn, recorded_date)
+                steps = int(entry["steps"])
+                floors = float(entry["floors_climbed"])
+                distance_m = float(entry["distance_meters"])
+                active_kcal = float(entry["active_kcal"])
+                avg_speed = entry.get("avg_speed_kmh")
+                hourly_json = entry.get("hourly_steps_json")
+                source = entry.get("source") or "health_connect"
+
+                execute(
+                    self._conn,
+                    "INSERT INTO daily_health_metrics "
+                    "(id, user_id, recorded_date, steps, floors_climbed, distance_meters, active_kcal, "
+                    "avg_speed_kmh, hourly_steps_json, source, synced_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                    "ON CONFLICT (user_id, recorded_date) DO UPDATE SET "
+                    "steps = excluded.steps, "
+                    "floors_climbed = excluded.floors_climbed, "
+                    "distance_meters = excluded.distance_meters, "
+                    "active_kcal = excluded.active_kcal, "
+                    "avg_speed_kmh = COALESCE(excluded.avg_speed_kmh, daily_health_metrics.avg_speed_kmh), "
+                    "hourly_steps_json = COALESCE(excluded.hourly_steps_json, daily_health_metrics.hourly_steps_json), "
+                    "source = excluded.source, "
+                    "synced_at = excluded.synced_at",
+                    (
+                        _new_id(),
+                        user_id,
+                        day,
+                        steps,
+                        floors,
+                        distance_m,
+                        active_kcal,
+                        avg_speed,
+                        hourly_json,
+                        source,
+                        synced_at,
+                    ),
+                )
+                execute(
+                    self._conn,
+                    "INSERT INTO daily_steps (id, user_id, recorded_date, steps, source, synced_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?) "
+                    "ON CONFLICT (user_id, recorded_date) DO UPDATE SET "
+                    "steps = excluded.steps, source = excluded.source, synced_at = excluded.synced_at",
+                    (_new_id(), user_id, day, steps, source, synced_at),
+                )
+                dates.append(recorded_date)
+        return self.list_for_user(user_id, since_date=min(dates))
+
+    def list_for_user(self, user_id: str, since_date: date | None = None) -> list[DailyHealthMetricsRecord]:
+        sql = "SELECT * FROM daily_health_metrics WHERE user_id = ?"
+        params: tuple[Any, ...] = (user_id,)
+        if since_date is not None:
+            sql += " AND recorded_date >= ?"
+            params += (to_db_date(self._conn, since_date),)
+        sql += " ORDER BY recorded_date ASC"
+        return [_daily_health_metrics_from_row(row) for row in fetchall(self._conn, sql, params)]
+
+    def get_for_date(self, user_id: str, recorded_date: date) -> DailyHealthMetricsRecord | None:
+        rows = fetchall(
+            self._conn,
+            "SELECT * FROM daily_health_metrics WHERE user_id = ? AND recorded_date = ?",
+            (user_id, to_db_date(self._conn, recorded_date)),
+        )
+        return _daily_health_metrics_from_row(rows[0]) if rows else None

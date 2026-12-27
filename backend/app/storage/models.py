@@ -78,3 +78,18 @@ class DailyStepsRecord:
     steps: int
     source: str
     synced_at: datetime
+
+
+@dataclass(frozen=True)
+class DailyHealthMetricsRecord:
+    id: str
+    user_id: str
+    recorded_date: date
+    steps: int
+    floors_climbed: float
+    distance_meters: float
+    active_kcal: float
+    avg_speed_kmh: float | None
+    hourly_steps_json: str | None
+    source: str
+    synced_at: datetime

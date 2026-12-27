@@ -1,6 +1,7 @@
 import type {
   AuthResponse,
   AuthUser,
+  DailyHealthMetricInput,
   DailyStepEntryInput,
   DailyStepsResponse,
   DailyStepsSyncResponse,
@@ -9,6 +10,9 @@ import type {
   ExerciseLogInput,
   ExerciseLogsResponse,
   GuidanceToday,
+  HealthMetricsListResponse,
+  HealthMetricsSyncResponse,
+  HealthWorkoutInput,
   Profile,
   ProfileInput,
   RecommendRequest,
@@ -301,6 +305,15 @@ export function createApiClient(options: ApiClientOptions = {}) {
     listSteps: (days?: number) => request<DailyStepsResponse>("/steps", { query: onLocalCalendar({ days }) }),
     syncSteps: (entries: DailyStepEntryInput[]) =>
       request<DailyStepsSyncResponse>("/steps/sync", { method: "POST", body: { entries }, query: onLocalCalendar() }),
+
+    getDailyHealth: (days?: number) =>
+      request<HealthMetricsListResponse>("/health-sync/daily", { query: onLocalCalendar({ days }) }),
+    syncDailyHealth: (entries: DailyHealthMetricInput[], workouts: HealthWorkoutInput[] = []) =>
+      request<HealthMetricsSyncResponse>("/health-sync/daily", {
+        method: "POST",
+        body: { entries, workouts },
+        query: onLocalCalendar(),
+      }),
   };
 }
 

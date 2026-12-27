@@ -137,6 +137,7 @@ export default function PaceStudioPage() {
   navigateRef.current = navigate;
   const [attempt, setAttempt] = useState(0);
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
+  const [recentAvgSpeedKmh, setRecentAvgSpeedKmh] = useState<number | null>(null);
   const userId = useSignedInUserId();
   // A move that was still running when the page was left or reloaded comes straight back.
   const [activeSession, setActiveSession] = useState<GuidedSessionSpec | null>(() => readActiveTimer(userId)?.session ?? null);
@@ -157,6 +158,12 @@ export default function PaceStudioPage() {
         }
         setLoad({ status: "error", message: friendlyMessage(error) });
       });
+    apiClient
+      .getDailyHealth(7)
+      .then((health) => {
+        if (!cancelled) setRecentAvgSpeedKmh(health.recent_avg_speed_kmh);
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -184,7 +191,9 @@ export default function PaceStudioPage() {
           </div>
         </GlassCard>
       ) : null}
-      {load.status === "ready" ? <PaceStage guidance={load.guidance} onStart={setActiveSession} /> : null}
+      {load.status === "ready" ? (
+        <PaceStage guidance={load.guidance} recentAvgSpeedKmh={recentAvgSpeedKmh} onStart={setActiveSession} />
+      ) : null}
 
       <GuidedTimerModal userId={userId} session={activeSession} onClose={() => setActiveSession(null)} />
     </main>
@@ -209,13 +218,27 @@ function PaceSkeleton() {
 
 interface PaceStageProps {
   guidance: GuidanceToday;
+  recentAvgSpeedKmh?: number | null;
   onStart: (session: GuidedSessionSpec) => void;
 }
 
-function PaceStage({ guidance, onStart }: PaceStageProps) {
+function closestWalkSlug(ladder: PaceLadderItem[], speedKmh: number | null): string | null {
+  if (speedKmh === null) return null;
+  let best: PaceLadderItem | null = null;
+  for (const rung of ladder) {
+    if (rung.speed_kmh === null) continue;
+    if (!best || Math.abs(rung.speed_kmh - speedKmh) < Math.abs((best.speed_kmh ?? 0) - speedKmh)) {
+      best = rung;
+    }
+  }
+  return best?.slug ?? null;
+}
+
+function PaceStage({ guidance, recentAvgSpeedKmh = null, onStart }: PaceStageProps) {
   const ladder = guidance.pace_ladder;
   const weightKg = guidance.profile_summary.current_weight_kg;
   const featured = ladder.find((rung) => rung.featured) ?? ladder[0];
+  const matchedHcSlug = closestWalkSlug(ladder, recentAvgSpeedKmh);
   const sliderId = useId();
   const compareId = useId();
   const timingId = useId();
@@ -287,9 +310,20 @@ function PaceStage({ guidance, onStart }: PaceStageProps) {
                     <span className="visually-hidden"> (your sweet spot)</span>
                   </>
                 ) : null}
+                {matchedHcSlug === rung.slug ? (
+                  <span style={{ marginLeft: "0.35rem", fontSize: "0.72rem", opacity: 0.8 }}>
+                    · Your avg
+                  </span>
+                ) : null}
               </motion.button>
             ))}
           </div>
+
+          {recentAvgSpeedKmh !== null ? (
+            <p className="text-muted" style={{ fontSize: "0.85rem" }} data-testid="hc-pace-match">
+              {`Synced from Health Connect: your recent average walk speed is ${recentAvgSpeedKmh.toFixed(1)} km/h.`}
+            </p>
+          ) : null}
 
           <div className="pace-slider">
             <label htmlFor={sliderId}>Your own walking speed</label>

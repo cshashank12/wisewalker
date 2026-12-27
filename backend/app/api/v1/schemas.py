@@ -368,3 +368,57 @@ class DailyStepsSyncOut(BaseModel):
     today_steps: int
     last_synced_at: datetime | None
     logs: list[DailyStepOut]
+
+
+# --- full Health Connect sync (steps, floors, distance, calories, hourly ladder, workouts) ---
+
+
+class DailyHealthMetricEntryIn(BaseModel):
+    recorded_date: date
+    steps: Annotated[int, Field(ge=0, le=200_000)] = 0
+    floors_climbed: Annotated[float, Field(ge=0.0, le=5000.0, allow_inf_nan=False)] = 0.0
+    distance_meters: Annotated[float, Field(ge=0.0, le=200_000.0, allow_inf_nan=False)] = 0.0
+    active_kcal: Annotated[float, Field(ge=0.0, le=25_000.0, allow_inf_nan=False)] = 0.0
+    avg_speed_kmh: Annotated[float, Field(ge=1.0, le=12.0, allow_inf_nan=False)] | None = None
+    hourly_steps: Annotated[list[Annotated[int, Field(ge=0, le=50_000)]], Field(min_length=24, max_length=24)] | None = None
+    source: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)] = "health_connect"
+
+
+class HealthWorkoutIn(BaseModel):
+    platform_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    workout_type: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)] = "walking"
+    duration_min: Annotated[float, Field(ge=0.5, le=300.0, allow_inf_nan=False)]
+    distance_meters: Annotated[float, Field(ge=0.0, le=200_000.0, allow_inf_nan=False)] | None = None
+    kcal: Annotated[float, Field(ge=0.0, le=10_000.0, allow_inf_nan=False)] | None = None
+    started_at: datetime
+    ended_at: datetime
+
+
+class HealthMetricsSyncIn(BaseModel):
+    entries: Annotated[list[DailyHealthMetricEntryIn], Field(max_length=31)] = []
+    workouts: Annotated[list[HealthWorkoutIn], Field(max_length=50)] = []
+
+
+class DailyHealthMetricOut(BaseModel):
+    recorded_date: date
+    steps: int
+    floors_climbed: float
+    distance_meters: float
+    active_kcal: float
+    avg_speed_kmh: float | None = None
+    hourly_steps: list[int] | None = None
+    source: str
+    synced_at: datetime
+
+
+class HealthMetricsListOut(BaseModel):
+    logs: list[DailyHealthMetricOut]
+    today: DailyHealthMetricOut | None
+    recent_avg_speed_kmh: float | None
+    last_synced_at: datetime | None
+
+
+class HealthMetricsSyncOut(HealthMetricsListOut):
+    synced_days: int
+    workouts_imported: int
+    workouts_skipped: int

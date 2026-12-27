@@ -140,7 +140,7 @@ export default function TodayPage() {
             <PlanTimeline windows={guidance.daily_windows} busyKey={busyKey} onStart={startMove} onQuickLog={quickLog} />
             <div className="today-side stack">
               <WeeklyHabitRing summary={guidance.weekly_summary} />
-              <StepsSyncCard />
+              <StepsSyncCard onSynced={refreshQuietly} />
               <WeightWidget currentKg={guidance.profile_summary.current_weight_kg} onSaved={refreshQuietly} />
               <button type="button" className="science-link" onClick={() => setScienceOpen(true)}>
                 <FlaskConical size={18} aria-hidden="true" />

@@ -358,3 +358,51 @@ export interface DailyStepsResponse {
 export interface DailyStepsSyncResponse extends DailyStepsResponse {
   synced_count: number;
 }
+
+// --- full Health Connect sync ------------------------------------------------------------
+
+export interface DailyHealthMetricInput {
+  recorded_date: string;
+  steps: number;
+  floors_climbed: number;
+  distance_meters: number;
+  active_kcal: number;
+  avg_speed_kmh?: number | null;
+  hourly_steps?: number[] | null;
+  source?: string;
+}
+
+export interface HealthWorkoutInput {
+  platform_id: string;
+  workout_type: string;
+  duration_min: number;
+  distance_meters?: number | null;
+  kcal?: number | null;
+  started_at: string;
+  ended_at: string;
+}
+
+export interface DailyHealthMetric {
+  recorded_date: string;
+  steps: number;
+  floors_climbed: number;
+  distance_meters: number;
+  active_kcal: number;
+  avg_speed_kmh: number | null;
+  hourly_steps: number[] | null;
+  source: string;
+  synced_at: string;
+}
+
+export interface HealthMetricsListResponse {
+  logs: DailyHealthMetric[];
+  today: DailyHealthMetric | null;
+  recent_avg_speed_kmh: number | null;
+  last_synced_at: string | null;
+}
+
+export interface HealthMetricsSyncResponse extends HealthMetricsListResponse {
+  synced_days: number;
+  workouts_imported: number;
+  workouts_skipped: number;
+}

@@ -18,7 +18,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.api.v1 import auth, exercises, guidance, profile, steps, weights
+from app.api.v1 import auth, exercises, guidance, health_sync, profile, steps, weights
 from app.api.v1.errors import AppError, register_exception_handlers
 from app.config import Settings, get_settings
 from app.storage.database import Database
@@ -46,6 +46,7 @@ api_v1.include_router(guidance.router)
 api_v1.include_router(exercises.router)
 api_v1.include_router(weights.router)
 api_v1.include_router(steps.router)
+api_v1.include_router(health_sync.router)
 
 
 class _SecurityHeadersMiddleware:

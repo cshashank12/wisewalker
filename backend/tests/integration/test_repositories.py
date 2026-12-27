@@ -288,19 +288,29 @@ def test_settings_loads_jwt_secret_from_dotenv_file(monkeypatch, tmp_path):
 
 def test_run_migrations_creates_schema_and_is_idempotent(raw_conn):
     conn = raw_conn
-    assert run_migrations(conn) == ["0001_initial_schema", "0002_daily_steps"]
+    assert run_migrations(conn) == ["0001_initial_schema", "0002_daily_steps", "0003_daily_health_metrics"]
     assert run_migrations(conn) == []
     tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-    assert {"users", "user_profiles", "exercise_logs", "weight_logs", "daily_steps", "schema_migrations"} <= tables
+    assert {
+        "users",
+        "user_profiles",
+        "exercise_logs",
+        "weight_logs",
+        "daily_steps",
+        "daily_health_metrics",
+        "schema_migrations",
+    } <= tables
     assert conn.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall() == [
         ("0001_initial_schema",),
         ("0002_daily_steps",),
+        ("0003_daily_health_metrics",),
     ]
     indexes = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'index'")}
     assert {
         "ix_exercise_logs_user_started_at",
         "ix_weight_logs_user_recorded_date",
         "ix_daily_steps_user_recorded_date",
+        "ix_daily_health_metrics_user_recorded_date",
     } <= indexes
 
 
