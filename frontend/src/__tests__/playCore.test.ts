@@ -292,7 +292,7 @@ describe("evaluateFraming", () => {
   });
 
   it("allows seated upper-body games to auto-ready from shoulders when hips are below the phone frame", () => {
-    const upperBodyOnly = standingPose({ leftHip: null, rightHip: null, leftKnee: null, rightKnee: null, hipCenter: null });
+    const upperBodyOnly = standingPose({ leftHip: null, rightHip: null, leftKnee: null, rightKnee: null });
     expect(evaluateFraming(upperBodyOnly, ["torso"]).ready).toBe(false);
     expect(evaluateFraming(upperBodyOnly, ["torso"], { seatedFriendly: true }).ready).toBe(true);
     // Games that still require hips/knees/feet keep enforcing full body framing.
