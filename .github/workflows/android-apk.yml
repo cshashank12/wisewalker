@@ -32,6 +32,12 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Ensure Android SDK platforms & licenses
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-36" "platforms;android-37.0" "build-tools;35.0.0" "build-tools;36.0.0"
+
       - name: Install frontend dependencies
         run: npm ci
 
@@ -40,7 +46,9 @@ jobs:
 
       - name: Build debug APK
         working-directory: frontend/android
-        run: ./gradlew assembleDebug
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload WalkWise debug APK
         uses: actions/upload-artifact@v4
