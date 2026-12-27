@@ -1,0 +1,37 @@
+.git
+.gitignore
+.superpowers/
+.playzen-agent/
+
+# Local docs and scripts
+docs/
+scripts/
+*.md
+
+# Secrets and local env
+.env
+.env.*
+!.env.example
+
+# Python local artifacts
+backend/.venv/
+backend/venv/
+backend/tests/
+backend/.pytest_cache/
+backend/*.db
+backend/*.sqlite3
+backend/*.egg-info/
+**/__pycache__/
+**/*.py[cod]
+
+# Frontend local artifacts
+frontend/android/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/src/__tests__/
+frontend/src/test/
+
+# OS
+.DS_Store
+Thumbs.db

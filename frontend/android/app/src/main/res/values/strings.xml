@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">WalkWise</string>
+    <string name="title_activity_main">WalkWise</string>
+    <string name="package_name">com.walkwise.health</string>
+    <string name="custom_url_scheme">com.walkwise.health</string>
+    <string name="health_connect_privacy_policy_url">https://walkwise-72788759513.us-central1.run.app/privacypolicy.html</string>
+</resources>

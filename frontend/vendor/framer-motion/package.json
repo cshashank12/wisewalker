@@ -1,0 +1,19 @@
+{
+  "name": "framer-motion",
+  "version": "0.0.0-offline-stub",
+  "description": "Offline stand-in for framer-motion (MotionConfig, motion.*, AnimatePresence, useReducedMotion). Replace with the published package; see README.md.",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "module": "index.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  }
+}
