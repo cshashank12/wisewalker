@@ -8,7 +8,7 @@ COPY frontend/vendor ./vendor
 RUN npm ci
 
 COPY frontend/ ./
-ARG VITE_GA_MEASUREMENT_ID=""
+ARG VITE_GA_MEASUREMENT_ID="G-1PLV6KZ96Y"
 ENV VITE_GA_MEASUREMENT_ID=${VITE_GA_MEASUREMENT_ID}
 RUN npm run build
 
